@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Global Business Snapshots</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #0b1a2f;
+      color: white;
+    }
+
+    .side-container {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 80px;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .side-text {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 22px;
+      letter-spacing: 3px;
+      color: #aaa;
+    }
+
+    .side-line {
+      position: fixed;
+      left: 80px;
+      top: 0;
+      width: 1px;
+      height: 100vh;
+      background: #444;
+    }
+
+    .main {
+      margin-left: 100px;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 {
+      font-size: 42px;
+      font-weight: 300;
+      margin-bottom: 10px;
+    }
+
+    .divider {
+      width: 70%;
+      height: 1px;
+      background: #888;
+      margin-bottom: 30px;
+    }
+
+    .desc {
+      max-width: 500px;
+      text-align: center;
+      background: rgba(255,255,255,0.08);
+      padding: 20px;
+      border-radius: 6px;
+    }
+
+    .input-container {
+      margin-top: 30px;
+      position: relative;
+    }
+
+    input {
+      width: 300px;
+      padding: 12px;
+      border-radius: 6px;
+      border: none;
+    }
+
+    .dropdown {
+      position: absolute;
+      width: 300px;
+      background: #2c2f36;
+      top: 45px;
+      border-radius: 0 0 8px 8px;
+    }
+
+    .dropdown div {
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    .dropdown div:hover {
+      background: #3a3f4b;
+    }
+
+    button {
+      margin-top: 30px;
+      padding: 12px 50px;
+      background: #2e7d6b;
+      border: none;
+      color: white;
+      border-radius: 12px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .cards {
+      width: 100%;
+      max-width: 1000px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-top: 30px;
+    }
+
+    .card {
+      background: #3a3f4b;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .card span {
+      display: block;
+      margin-top: 10px;
+      color: #6be3c7;
+      font-size: 18px;
+    }
+
+    .charts {
+      width: 100%;
+      max-width: 1000px;
+    }
+
+    canvas {
+      margin-top: 25px;
+      background: #111;
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+
+<body>
+
+<div class="side-container">
+  <div class="side-text">International Business Dashboard</div>
+</div>
+<div class="side-line"></div>
+
+<!-- LANDING -->
+<div id="landing" class="main">
+  <h1>Global Business Snapshots</h1>
+  <div class="divider"></div>
+
+  <div class="desc">
+    Explore global economic insights including GDP, trade, population and digitalization.
+  </div>
+
+  <div class="input-container">
+    <input id="country" placeholder="Country">
+    <div id="dropdown" class="dropdown"></div>
+  </div>
+
+  <button id="startBtn">Get Started</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="main hidden">
+  <h1>Global Business Snapshots</h1>
+  <div class="divider"></div>
+
+  <div class="cards">
+    <div class="card">GDP <span id="gdp"></span></div>
+    <div class="card">Population <span id="population"></span></div>
+    <div class="card">Exports <span id="exports"></span></div>
+    <div class="card">Imports <span id="imports"></span></div>
+    <div class="card">Trade Balance <span id="trade"></span></div>
+    <div class="card">Last Update <span id="time"></span></div>
+  </div>
+
+  <button onclick="showCharts()">View Charts</button>
+</div>
+
+<!-- CHARTS -->
+<div id="charts" class="main hidden">
+  <h1>Economic Trends</h1>
+  <div class="divider"></div>
+
+  <div class="charts">
+    <canvas id="gdpChart"></canvas>
+    <canvas id="tradeChart"></canvas>
+    <canvas id="digitalChart"></canvas>
+  </div>
+
+  <button onclick="goHome()">Home</button>
+</div>
+
+<script>
+const input = document.getElementById("country");
+const dropdown = document.getElementById("dropdown");
+
+input.addEventListener("input", async () => {
+  const q = input.value;
+  if (!q) return dropdown.innerHTML = "";
+
+  const res = await fetch(`http://localhost:3000/countries?q=${q}`);
+  const data = await res.json();
+
+  dropdown.innerHTML = "";
+
+  data.forEach(c => {
+    const div = document.createElement("div");
+    div.innerText = c.display;
+    div.onclick = () => {
+      input.value = c.display;
+      dropdown.innerHTML = "";
+    };
+    dropdown.appendChild(div);
+  });
+});
+
+document.getElementById("startBtn").addEventListener("click", start);
+
+let globalData;
+
+async function start() {
+  const country = input.value;
+
+  const res = await fetch(`http://localhost:3000/country/${country}`);
+  const data = await res.json();
+  globalData = data;
+
+  document.getElementById("landing").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+
+  document.getElementById("gdp").innerText = data.latest.gdp;
+  document.getElementById("population").innerText = data.latest.population;
+  document.getElementById("exports").innerText = data.latest.exports;
+  document.getElementById("imports").innerText = data.latest.imports;
+  document.getElementById("trade").innerText = data.latest.tradeBalance;
+
+  // ✅ FIXED (year instead of timestamp)
+  document.getElementById("time").innerText =
+    data.latest.latestYear;
+}
+
+function showCharts() {
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("charts").classList.remove("hidden");
+
+  setTimeout(() => {
+
+    const gdp = globalData?.history?.gdp || [];
+    const exp = globalData?.history?.exports || [];
+    const imp = globalData?.history?.imports || [];
+    const digi = globalData?.history?.digitalization || [];
+
+    // 1️⃣ GDP
+    if (gdp.length) {
+      new Chart(document.getElementById("gdpChart"), {
+        type: "line",
+        data: {
+          labels: gdp.map(d => d.year),
+          datasets: [{
+            label: "GDP (Trillion USD)",
+            data: gdp.map(d => d.value / 1e12)
+          }]
+        }
+      });
+    }
+
+    // 2️⃣ Import Export
+    if (exp.length && imp.length) {
+      new Chart(document.getElementById("tradeChart"), {
+        type: "bar",
+        data: {
+          labels: exp.map(d => d.year),
+          datasets: [
+            { label: "Exports", data: exp.map(d => d.value / 1e9) },
+            { label: "Imports", data: imp.map(d => d.value / 1e9) }
+          ]
+        }
+      });
+    }
+
+    // 3️⃣ Digitalization vs Trade (✅ FIXED)
+    if (exp.length && imp.length && digi.length) {
+      new Chart(document.getElementById("digitalChart"), {
+        type: "line",
+        data: {
+          labels: digi.map(d => d.year),
+          datasets: [
+            {
+              label: "Digitalization",
+              data: digi.map(d => d.value),
+              yAxisID: "y1"
+            },
+            {
+              label: "Exports",
+              data: exp.map(d => d.value / 1e9),
+              yAxisID: "y"
+            },
+            {
+              label: "Imports",
+              data: imp.map(d => d.value / 1e9),
+              yAxisID: "y"
+            }
+          ]
+        },
+        options: {
+          scales: {
+            y: { position: "left" },
+            y1: {
+              position: "right",
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+    }
+
+  }, 200);
+}
+
+function goHome() {
+  location.reload();
+}
+</script>
+
+</body>
+</html>
